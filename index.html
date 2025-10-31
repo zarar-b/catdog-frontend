@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🐾 Cat vs Dog Classifier</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --secondary: #6366f1;
+      --bg: #f9fafb;
+      --card-bg: #ffffff;
+      --text: #111827;
+      --shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+    }
+
+    body {
+      font-family: "Poppins", sans-serif;
+      background: var(--bg);
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .container {
+      background: var(--card-bg);
+      padding: 40px;
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      width: 90%;
+      max-width: 420px;
+      text-align: center;
+      animation: fadeIn 0.8s ease;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+      color: var(--primary);
+      font-size: 1.8rem;
+    }
+
+    p.subtitle {
+      color: #6b7280;
+      margin-bottom: 25px;
+      font-size: 0.95rem;
+    }
+
+    .upload-box {
+      border: 2px dashed #c7d2fe;
+      padding: 25px;
+      border-radius: 15px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .upload-box:hover {
+      background: #eef2ff;
+      border-color: var(--secondary);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    button {
+      margin-top: 20px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.3s ease;
+      width: 100%;
+    }
+
+    button:hover {
+      background: var(--secondary);
+      transform: translateY(-2px);
+    }
+
+    img {
+      margin-top: 20px;
+      width: 100%;
+      max-height: 250px;
+      object-fit: cover;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      display: none;
+      animation: fadeIn 0.6s ease;
+    }
+
+    #result {
+      margin-top: 20px;
+      font-weight: 600;
+      color: var(--text);
+      min-height: 28px;
+      transition: all 0.3s ease;
+    }
+
+    .loading {
+      color: #9ca3af;
+      font-style: italic;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 25px;
+        border-radius: 15px;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🐾 Cat vs Dog Classifier</h1>
+    <p class="subtitle">Upload a cat or dog photo and see what the AI thinks!</p>
+
+    <label class="upload-box" for="img">
+      <span id="file-label">📁 Click to choose image</span>
+      <input type="file" id="img" accept="image/*" onchange="previewImage(event)">
+    </label>
+
+    <button onclick="upload()">🔍 Classify Image</button>
+
+    <div id="result"></div>
+    <img id="preview" alt="Image Preview" />
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('img');
+    const fileLabel = document.getElementById('file-label');
+    const resultEl = document.getElementById('result');
+    const preview = document.getElementById('preview');
+
+    function previewImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      fileLabel.textContent = `📸 ${file.name}`;
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        preview.src = e.target.result;
+        preview.style.display = "block";
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function upload() {
+      if (!fileInput.files.length) {
+        alert("Please select an image first!");
+        return;
+      }
+
+      resultEl.textContent = "🔄 Analyzing...";
+      resultEl.classList.add("loading");
+
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+
+      try {
+        const res = await fetch("https://catdog-classifier.onrender.com/predict", {
+          method: "POST",
+          body: formData
+        });
+        const data = await res.json();
+
+        if (data.error) {
+          resultEl.textContent = "⚠️ Error: " + data.error;
+        } else {
+          resultEl.textContent = `✅ ${data.prediction} (${data.label}, ${data.confidence}% confidence)`;
+        }
+      } catch (error) {
+        resultEl.textContent = "❌ Could not connect to backend!";
+      } finally {
+        resultEl.classList.remove("loading");
+      }
+    }
+  </script>
+</body>
+</html>
